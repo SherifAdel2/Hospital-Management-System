@@ -1,0 +1,298 @@
+import pyodbc
+import tkinter as tk
+from tkinter import messagebox, simpledialog
+import sys
+from PIL import Image, ImageTk
+from tkinter import Label
+from HomeScreen import MainScreen
+import connectDB
+import datetime
+
+
+class DepartmentWindow(tk.Toplevel):
+    image_tk = None  # class-level attribute for the PhotoImage object
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+        # set title
+        self.title("Departments ")
+
+        # get the dimensions of the screen
+        screen_width = self.winfo_screenwidth()
+        screen_height = self.winfo_screenheight()
+
+        # set the size of the self to fit the screen
+        self.geometry("%dx%d+0+0" % (screen_width, screen_height))
+
+        # make the self fullscreen and steal focus
+        self.state("zoomed")
+
+        # load the image
+        image = Image.open("1.png")
+        image = image.resize((screen_width, screen_height), Image.LANCZOS)
+
+        # create a PhotoImage object from the image
+        DepartmentWindow.image_tk = ImageTk.PhotoImage(image)
+
+        # create a Label widget to display the image
+        self.label = Label(self, image=DepartmentWindow.image_tk)
+        self.label.place(x=0, y=0, relwidth=1, relheight=1)
+
+        # define the custom style for the buttons
+        button_style = {
+            "foreground": "#000000",
+            "background": "#34b357",
+            "font": ("Helvetica", 26, "bold"),
+            "width": 10,
+            "borderwidth": 1,
+            "relief": "solid",
+            "height": 1,
+        }
+        # configure the grid
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_columnconfigure(1, weight=1)
+        self.grid_columnconfigure(2, weight=1)
+        self.grid_columnconfigure(3, weight=1)
+
+        # create labels for each field
+        font = ("Helvetica", 19)  # set font size and type
+        justify = "center"  # set text alignment to center
+
+        DerpartmentID_label = tk.Label(
+            self,
+            text="Derpartment ID:",
+            font=font,
+            justify=justify,
+            bg="#34b357",
+            fg="#000000",
+        )
+        DepartmentName_label = tk.Label(
+            self,
+            text="Department Name:",
+            font=font,
+            justify=justify,
+            bg="#34b357",
+            fg="#000000",
+        )
+
+        ManagerID_label = tk.Label(
+            self,
+            text="Manager ID:",
+            font=font,
+            justify=justify,
+            bg="#34b357",
+            fg="#000000",
+        )
+
+        # create entry fields for each label
+        entry_width = 30  # set the width of the entry fields
+        entry_font = ("Roboto", 19)  # set font size and type
+
+        DerpartmentID_entry = tk.Entry(
+            self,
+            width=entry_width,
+            font=entry_font,
+            bg="#00CFFF",
+            fg="#000000",
+            borderwidth=1,
+        )
+
+        DepartmentName_entry = tk.Entry(
+            self,
+            width=entry_width,
+            font=entry_font,
+            bg="#00CFFF",
+            fg="#000000",
+            borderwidth=1,
+        )
+
+        ManagerID_entry = tk.Entry(
+            self,
+            width=entry_width,
+            font=entry_font,
+            bg="#00CFFF",
+            fg="#000000",
+            borderwidth=1,
+        )
+
+        # place labels and entry fields in the self
+        row = 0
+        for label, entry in [
+            (DerpartmentID_label, DerpartmentID_entry),
+            (DepartmentName_label, DepartmentName_entry),
+            (ManagerID_label, ManagerID_entry),
+        ]:
+            label.grid(row=row, column=0, padx=10, pady=10)
+            entry.grid(row=row, column=1, padx=10, pady=10)
+            row += 1
+
+        connection = connectDB.conn
+
+        # create a function to handle the registration button click
+
+        def register_Department():
+            # Get the input data from the GUI
+            DerpartmentID = int(DerpartmentID_entry.get())
+            DepartmentName = DepartmentName_entry.get()
+            ManagerID = int(ManagerID_entry.get())
+
+            # Insert the data into the database
+            cursor = connection.cursor()
+            query = "INSERT INTO Department (DerpartmentID,DepartmentName, ManagerID) VALUES (?,?,?)"
+            cursor.execute(
+                query,
+                (
+                    DerpartmentID,
+                    DepartmentName,
+                    ManagerID,
+                ),
+            )
+            connection.commit()
+
+            # Clear the input fields
+            for e in [
+                DerpartmentID_entry,
+                DepartmentName_entry,
+                ManagerID_entry,
+            ]:
+                e.delete(0, tk.END)
+
+            # show a success message
+            tk.messagebox.showinfo("Success", "Department registered successfully!")
+
+        def search_Department():
+            # Get the search query from the GUI
+            DerpartmentID = DerpartmentID_entry.get()
+
+            # Search for the DepartmentWindow in the database
+            cursor = connection.cursor()
+            query = "SELECT * FROM Department WHERE DerpartmentID = ?"
+            cursor.execute(query, (DerpartmentID,))
+            row = cursor.fetchone()
+
+            # Display the search results in the GUI
+            if row:
+                (
+                    DerpartmentID,
+                    DepartmentName,
+                    ManagerID,
+                ) = row
+
+                DerpartmentID_entry.delete(0, tk.END)
+                DerpartmentID_entry.insert(0, DerpartmentID)
+
+                DepartmentName_entry.delete(0, tk.END)
+                DepartmentName_entry.insert(0, DepartmentName)
+
+                ManagerID_entry.delete(0, tk.END)
+                ManagerID_entry.insert(0, ManagerID)
+
+            else:
+                messagebox.showerror("Error", "Department ID not found!")
+
+        # create a function to handle the update button click
+        def update_Department():
+            DerpartmentID = DerpartmentID_entry.get()
+            DepartmentName = DepartmentName_entry.get()
+            ManagerID = int(ManagerID_entry.get())
+
+            # update the DepartmentWindow data in the database
+
+            cursor = connection.cursor()
+
+            cursor.execute(
+                """
+                UPDATE Department
+                SET  DepartmentName=?, ManagerID=?
+                WHERE DerpartmentID=?
+                """,
+                (
+                    DepartmentName,
+                    ManagerID,
+                    DerpartmentID,
+                ),
+            )
+
+            connection.commit()
+
+            # Clear the input fields
+            for e in [
+                DerpartmentID_entry,
+                DepartmentName_entry,
+                ManagerID_entry,
+            ]:
+                e.delete(0, tk.END)
+
+            # show a success message
+            tk.messagebox.showinfo("Success", "Department data updated successfully!")
+
+        # create a function to handle the delete button click
+        def delete_Department():
+            # Get the input data from the GUI
+            DerpartmentID = int(DerpartmentID_entry.get())
+
+            # Delete the data from the database
+            cursor = connection.cursor()
+            query = "DELETE FROM Department WHERE DerpartmentID = ?"
+            cursor.execute(query, (DerpartmentID,))
+            connection.commit()
+
+            # Clear the input fields
+            for e in [
+                DerpartmentID_entry,
+                DepartmentName_entry,
+                ManagerID_entry,
+            ]:
+                e.delete(0, tk.END)
+
+            # show a success message
+            messagebox.showinfo("Success", "Department data deleted successfully!")
+
+        # create buttons for registration, search, and update
+        register_button = tk.Button(
+            self, text="Register", command=register_Department, **button_style
+        )
+        search_button = tk.Button(
+            self, text="Search", command=search_Department, **button_style
+        )
+        update_button = tk.Button(
+            self, text="Update", command=update_Department, **button_style
+        )
+        delete_button = tk.Button(
+            self, text="delete", command=delete_Department, **button_style
+        )
+
+        register_button.grid(
+            row=14,
+            column=0,
+            padx=10,
+            pady=10,
+        )
+        search_button.grid(
+            row=14,
+            column=1,
+            padx=10,
+            pady=10,
+        )
+        update_button.grid(
+            row=14,
+            column=2,
+            padx=10,
+            pady=10,
+        )
+        delete_button.grid(
+            row=14,
+            column=3,
+            padx=10,
+            pady=10,
+        )
+
+        back_button = tk.Button(
+            self, text="Back", command=self.launch_home, **button_style
+        )
+        back_button.grid(row=15, column=0, padx=10, pady=10)
+
+    def launch_home(self):
+        self.destroy()
+        MainScreen(self)
